@@ -9,15 +9,17 @@ en-US What's New, then creates a reviewSubmission + item and submits it.
 Written 2026-09-18 for 2.0.1 (build 10); traced from the 2.0 submission logs.
 
 Auth: the same API key variables as make-testflight.sh (ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID).
-Unset, they fall back to this app's key id and ~/.appstoreconnect/private_keys/AuthKey_<id>.p8.
+Unset, the two ids come from ~/.appstoreconnect/asc.json and the key from ~/.appstoreconnect/private_keys/AuthKey_<id>.p8.
 """
 import json, os, sys, time, urllib.request, urllib.error
 from pathlib import Path
 import jwt
 
 APP = "6780135339"
-KEY_ID = os.environ.get("ASC_KEY_ID") or "3ZR8BRVF9H"
-ISSUER = os.environ.get("ASC_ISSUER_ID") or "69a6de96-8f3e-47e3-e053-5b8c7c11a4d1"
+_LOCAL = Path("~/.appstoreconnect/asc.json").expanduser()
+_IDS = json.loads(_LOCAL.read_text()) if _LOCAL.exists() else {}
+KEY_ID = os.environ.get("ASC_KEY_ID") or _IDS.get("ASC_KEY_ID") or sys.exit("set ASC_KEY_ID")
+ISSUER = os.environ.get("ASC_ISSUER_ID") or _IDS.get("ASC_ISSUER_ID") or sys.exit("set ASC_ISSUER_ID")
 KEY_P8 = Path(os.environ.get("ASC_KEY_P8") or f"~/.appstoreconnect/private_keys/AuthKey_{KEY_ID}.p8").expanduser()
 BASE = "https://api.appstoreconnect.apple.com/v1"
 

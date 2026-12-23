@@ -6,9 +6,9 @@
 # (GitHub release, site) is a separate decision.
 #
 # Usage:
-#   export ASC_KEY_P8=~/.appstoreconnect/private_keys/AuthKey_3ZR8BRVF9H.p8
-#   export ASC_KEY_ID=3ZR8BRVF9H
-#   export ASC_ISSUER_ID=69a6de96-8f3e-47e3-e053-5b8c7c11a4d1
+#   export ASC_KEY_P8=~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8
+#   export ASC_KEY_ID=<key id>
+#   export ASC_ISSUER_ID=<issuer id>
 #   export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 #   BUILD_NUMBER=9 ./make-macos-dmg.sh
 set -euo pipefail
