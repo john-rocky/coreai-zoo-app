@@ -15,9 +15,9 @@ did not change.
       explicitly list Xcode 27 beta 6 for internal/external TestFlight testing as of August 25.
       Beta 5 was rejected with 90534 on September 10; do not infer that an RC is mandatory.
       The download needs an Apple Developer account login.
-- [ ] ASC agreement is signed (an upload once failed with `FORBIDDEN.REQUIRED_AGREEMENTS` until the
-      agreement was re-signed — check appstoreconnect.apple.com if in doubt).
-- [ ] API key on disk: `~/.appstoreconnect/private_keys/AuthKey_3ZR8BRVF9H.p8`.
+- [ ] ASC agreement is signed (a lapsed one fails the upload with `FORBIDDEN.REQUIRED_AGREEMENTS`;
+      check appstoreconnect.apple.com if in doubt).
+- [ ] API key on disk: `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`.
 - [ ] Clean working tree. Whatever is in the tree ships in the archive: commit uncommitted work or
       set it aside deliberately before archiving; don't ship it by accident.
 
@@ -74,9 +74,8 @@ the latest Release Candidates") — with Xcode 27 beta 6 already out, beta 5 was
 so the "newest beta/RC only" rule holds. Listing builds without the web UI:
 `asc_publish_build.py` (repo root) uses the API key.
 
-**The public link is an external group and does not receive builds automatically.** Build 8
-(07-09) was never added to it, so testers on https://testflight.apple.com/join/bK4P7xby ran
-build 7 (07-08, pre weak-link) for two months. After every upload, run
+**The public link (https://testflight.apple.com/join/bK4P7xby) is an external group and does not
+receive builds automatically.** After every upload, run
 `python asc_publish_build.py <build> --whats-new <file>` (any Python with pyjwt + cryptography;
 earlier texts: `docs/WHATS_NEW_2.0_BUILD9.txt`, `docs/WHATS_NEW_2.0.1_TESTFLIGHT.txt`,
 `docs/WHATS_NEW_2.0.2_TESTFLIGHT.txt`)
@@ -86,9 +85,9 @@ group's builds and the beta-review state. It does not submit the build for beta 
 ## 4. Archive + upload
 
 ```sh
-export ASC_KEY_P8=~/.appstoreconnect/private_keys/AuthKey_3ZR8BRVF9H.p8
-export ASC_KEY_ID=3ZR8BRVF9H
-export ASC_ISSUER_ID=69a6de96-8f3e-47e3-e053-5b8c7c11a4d1
+export ASC_KEY_P8=~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8
+export ASC_KEY_ID=<KEY_ID>
+export ASC_ISSUER_ID=<ISSUER_ID>
 # DEVELOPER_DIR already set in step 1
 BUILD_NUMBER=<next> ./make-testflight.sh 2>&1 | tee _rc_upload.log   # _*.log is gitignored
 ```
@@ -127,11 +126,11 @@ The 2.0 Mac build is the GitHub release [mac-2.0.9](https://github.com/john-rock
 That dmg adds dependency license notices and install instructions to the script's output; the app
 binary inside is the same.
 
-## 7. App Store 2.0 submission (submitted 2026-09-15 → approved 09-17 → released 09-18)
+## 7. App Store 2.0 submission
 
-Review completed 09-17 ("eligible for distribution", Pending Developer Release). After the device
-smoke A0/A1 on the iPhone 17 Pro (`DEVICE_SMOKE_2.0_BUILD9.md`), Release This Version was pressed on
-09-18; the API then read `appStoreState` READY_FOR_SALE. Store URL https://apps.apple.com/app/id6780135339 (app id 6780135339) — 404 at the time of release, then 301 → https://apps.apple.com/us/app/coreai-zoo/id6780135339 (200, title "CoreAI Zoo App - App Store") about 30 minutes later; `itunes.apple.com/lookup` still returned 0 results at that point. Liveness: `curl -s -o /dev/null -w '%{http_code}\n' -A Mozilla https://apps.apple.com/app/id6780135339` (want 200) and `curl -s 'https://itunes.apple.com/lookup?id=6780135339' | grep -c trackViewUrl` (want 1).
+After review ("eligible for distribution", Pending Developer Release) and the device
+smoke A0/A1 on the iPhone 17 Pro (`DEVICE_SMOKE_2.0_BUILD9.md`), press Release This Version;
+the API then reads `appStoreState` READY_FOR_SALE. Store URL https://apps.apple.com/app/id6780135339 (app id 6780135339) — 404 at the time of release, then 301 → https://apps.apple.com/us/app/coreai-zoo/id6780135339 (200, title "CoreAI Zoo App - App Store") about 30 minutes later; `itunes.apple.com/lookup` still returned 0 results at that point. Liveness: `curl -s -o /dev/null -w '%{http_code}\n' -A Mozilla https://apps.apple.com/app/id6780135339` (want 200) and `curl -s 'https://itunes.apple.com/lookup?id=6780135339' | grep -c trackViewUrl` (want 1).
 
 Done via the API: the lone 1.0 version record was renamed to
 **2.0** with build 9 attached, release type MANUAL, copyright set; en-US description / keywords /
@@ -141,7 +140,7 @@ no demo account; content rights = uses third-party content (open-licensed model 
 price Free (base USA); availability all 175 territories + new ones. What's New is not editable
 on a first App Store release (409), and `usesNonExemptEncryption` is already false on build 9.
 
-Submission checklist (all done for 2.0 except the age-rating judgment):
+Submission checklist:
 - [x] iPhone 6.9-inch screenshots: 5 uploaded 2026-09-15 via `asc_upload_screenshots.py`
       (Chat, model list, Bench, Audio Speak, Camera Depth), captured on the iPhone 17 Pro by the
       XCUITest driver in `UITests/ShotsTests.swift` (`project-shots.yml`, `xcodegen --spec`) and
@@ -156,11 +155,8 @@ Submission checklist (all done for 2.0 except the age-rating judgment):
 - [x] Privacy policy URL: https://john-rocky.github.io/coreai-zoo-privacy/ (GitHub Pages).
 - [x] App Privacy questionnaire: "Data Not Collected" published 2026-09-15 via the ASC web UI
       (there is no API for it — `/v1/appDataUsages` is web-session-only).
-- [x] **Submitted for App Store review 2026-09-15 08:03 JST**: version 2.0 (build 9)
-      WAITING_FOR_REVIEW, release type MANUAL. After approval, release it by hand
+- [x] Submit for App Store review, release type MANUAL. After approval, release it by hand
       (PATCH appStoreVersionReleaseRequests or the ASC button).
-- [ ] Age rating judgment: declared 4+; an uncensored local LLM may draw a 17+ request from
-      review — `ageRatingOverrideV2` can be set to SEVENTEEN_PLUS if you prefer to pre-empt it.
 
 **Simulator screenshots: not possible (2026-09-14).** The iPhoneSimulator 27.0 SDK has no
 `CoreAI.framework` (device SDK only, arm64e), so coreai-models' `CoreAIShared` fails to resolve
@@ -184,18 +180,15 @@ Submission: `asc_submit_version.py 2.0.1 10 --whats-new docs/WHATS_NEW_2.0.1.txt
 creates the 2.0.1 version (MANUAL release), attaches build 10, sets en-US What's New, creates the
 reviewSubmission + item and submits. Without `--go` it only reads and prints the state. Then
 `asc_publish_build.py 10 --whats-new docs/WHATS_NEW_2.0.1_TESTFLIGHT.txt` for the public TestFlight link.
-Result (JST 18:29–18:31): build 10 VALID at 18:29; version 2.0.1 created (MANUAL), build attached,
-What's New set (293 chars); review submitted 2026-09-18T09:29:29Z → version WAITING_FOR_REVIEW.
 
-TestFlight: build 10 in the Public Preview group with What to Test. The public link serves a build only
-after its beta review: create a `betaAppReviewSubmission` for the build (none of the scripts here does
-this). Build 10's went to externalBuildState WAITING_FOR_BETA_REVIEW; build 9's was approved within
-seconds, so check `buildBetaDetail` later. After App Store approval, release 2.0.1 by hand (ASC button
-or appStoreVersionReleaseRequests).
+TestFlight: the public link serves a build only after its beta review: create a
+`betaAppReviewSubmission` for the build (none of the scripts here does this). Build 9's was approved
+within seconds; check `buildBetaDetail` later. After App Store approval, release 2.0.1 by hand (ASC
+button or appStoreVersionReleaseRequests).
 
 ## 9. 2.0.2 (build 11) — 2026-10-27
 
-Why: a user report. (a) The Camera tab downloaded Depth Anything as soon as it opened, and the app had
+Why: (a) The Camera tab downloaded Depth Anything as soon as it opened, and the app had
 no way to delete a downloaded model. (b) On an iPhone that is not an iPhone 17 model, VoxCPM2 failed
 after its 4.3 GB download with "AIModelError error 0": its iOS files are `*.h18p.aimodelc` only.
 Fixed: a "Downloaded models" list (the button next to the Chat, Camera and Audio pickers) with sizes
@@ -219,14 +212,12 @@ relaunch and blocks the next test's taps until it is answered.
 
 Traced §1–§4 again with the RC `27A266a`: sentinels 1/2 present, 151 FoundationModels symbols.
 `BUILD_NUMBER=11 ./make-testflight.sh`: the archive's Info.plist read 2.0.2 / 11 /
-`com.daisukemajima.CoreAIChat`; UPLOAD SUCCEEDED at 12:18 JST.
+`com.daisukemajima.CoreAIChat`; UPLOAD SUCCEEDED.
 
-Submission: `asc_submit_version.py 2.0.2 11 --whats-new docs/WHATS_NEW_2.0.2.txt --go` (JST
-12:18–12:21): build 11 VALID at 12:20; version 2.0.2 created (MANUAL), build attached, What's New set
-(397 chars); review submitted 2026-10-27T03:21:00Z → version WAITING_FOR_REVIEW.
-TestFlight: `asc_publish_build.py 11 --whats-new docs/WHATS_NEW_2.0.2_TESTFLIGHT.txt` added build 11
-to Public Preview and set What to Test; the beta review was submitted at 2026-10-27T03:21:26Z
-(`POST /betaAppReviewSubmissions` with the build) → externalBuildState WAITING_FOR_BETA_REVIEW.
+Submission: `asc_submit_version.py 2.0.2 11 --whats-new docs/WHATS_NEW_2.0.2.txt --go`.
+TestFlight: `asc_publish_build.py 11 --whats-new docs/WHATS_NEW_2.0.2_TESTFLIGHT.txt` adds build 11
+to Public Preview and sets What to Test; submit the beta review with
+`POST /betaAppReviewSubmissions` (with the build).
 After App Store approval, release 2.0.2 by hand (ASC button or appStoreVersionReleaseRequests).
 
 ## 10. 2.0.3 (build 12) — 2026-11-01
@@ -244,7 +235,7 @@ starts inside a thinking block apart from the answer; with Think off, reasoning 
 `</think>` goes to Thinking too (`ReplyText`); Think off sends the template's own thinking-off prompt
 where the template has one. Speak offers Audio8-TTS on the Mac only. Not marked yet: Gemma 4 E2B
 (iPhone files in `gpu-pipelined-b2/…_aotc_h18p`, not an `ios-<arch>/` folder).
-Code: coreai-kit `b40b1b9` (branch `zoo-app-lfm3`: the LFM3 kit lane's six commits 812572a…90b8007 on
+Code: coreai-kit `b40b1b9` (branch `zoo-app-lfm3`: the six LFM3 kit commits 812572a…90b8007 on
 `main` b13f54a, then ane-variant's ad8f958, e25f7ad, c4fc800 and 3a82d60 ported onto them, then 2665de9
 and 308f4f3 (the LFM3 kit pull request's b1f4646 and f517203, picked), then b40b1b9) and this repo's
 `3c75dde` (8b2bb50, cf16ea4, 40c1b6b, 2d13e9c, 4d86df9, 3c75dde on 0aa3f2c). The archive builds against
@@ -277,18 +268,16 @@ with LFM3's iPhone row given the 17 Pro's architecture.
 Traced §1–§4 again with Xcode 27.0 `27A266a`: sentinels 1/2 present, 215 FoundationModels symbols (the
 151 of the RC list all present, and 64 more from the kit's newer use of the framework, such as
 `Transcript.Reasoning` and `GenerationSchema`). `BUILD_NUMBER=12 ./make-testflight.sh`: the archive's
-Info.plist read 2.0.3 / 12 / `com.daisukemajima.CoreAIChat`; UPLOAD SUCCEEDED at 00:59 JST.
+Info.plist read 2.0.3 / 12 / `com.daisukemajima.CoreAIChat`; UPLOAD SUCCEEDED.
 
-Submission: `asc_submit_version.py 2.0.3 12 --whats-new docs/WHATS_NEW_2.0.3.txt --go` (JST
-01:02–01:03): build 12 was VALID when it started; version 2.0.3 created (MANUAL), build attached,
-What's New set (228 chars); review submitted 2026-10-31T16:03:12Z → version WAITING_FOR_REVIEW.
-TestFlight: `asc_publish_build.py 12 --whats-new docs/WHATS_NEW_2.0.3_TESTFLIGHT.txt` added build 12
-to Public Preview and set What to Test; the beta review was submitted at 2026-10-31T16:03:46Z
-(`POST /betaAppReviewSubmissions` with the build) → externalBuildState WAITING_FOR_BETA_REVIEW.
+Submission: `asc_submit_version.py 2.0.3 12 --whats-new docs/WHATS_NEW_2.0.3.txt --go`.
+TestFlight: `asc_publish_build.py 12 --whats-new docs/WHATS_NEW_2.0.3_TESTFLIGHT.txt` adds build 12
+to Public Preview and sets What to Test; submit the beta review with
+`POST /betaAppReviewSubmissions` (with the build).
 
 Mac: `BUILD_NUMBER=12 ./make-macos-dmg.sh` archived and exported the app; its own dmg step failed this
 time with `hdiutil: create failed - No child processes`, after `hdiutil create` had been stopped and
-continued while it ran (the Mac was shared with other work). The dmg was then made from that export
+continued while it ran. The dmg was then made from that export
 with README.txt and Licenses/ (the shape of the 2.0.9 dmg; the license files are the same, the commits
 of coreai-models, swift-huggingface and CoreAIKit change), and signed, notarized and stapled; the app
 binary inside equals the export's, and `spctl` accepts both the dmg and the app inside it (Notarized
@@ -296,5 +285,4 @@ Developer ID). The app copied out of that dmg and started with an empty model st
 0.6B (352 MB), loaded it, answered one message and returned to Ready (04:45 JST; the answer itself
 is not checked, the app samples at temperature 0.7). GitHub release [mac-2.0.3.12](https://github.com/john-rocky/coreai-model-zoo/releases/tag/mac-2.0.3.12):
 `CoreAIZoo-2.0.3-12.dmg`, SHA-256 `cea6693ced872a59b77e078926053045b1222a34165d59477b20802f051c05ab`.
-After App Store approval, release 2.0.3 by hand (ASC button or appStoreVersionReleaseRequests). The
-kit's LFM3 merge waits for that (it reaches every released kit through the live catalog).
+After App Store approval, release 2.0.3 by hand (ASC button or appStoreVersionReleaseRequests).
