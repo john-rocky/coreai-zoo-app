@@ -24,6 +24,7 @@ SHIP_BUNDLE_ID="${SHIP_BUNDLE_ID:-com.daisukemajima.CoreAIChat}"
 : "${ASC_KEY_P8:?set ASC_KEY_P8}"
 : "${ASC_KEY_ID:?set ASC_KEY_ID}"
 : "${ASC_ISSUER_ID:?set ASC_ISSUER_ID}"
+: "${DEVELOPMENT_TEAM:?set DEVELOPMENT_TEAM to your Apple team id}"
 
 echo "==> Xcode: $(xcodebuild -version | head -1)"
 ( cd "$APP_DIR" && xcodegen generate )
@@ -47,7 +48,7 @@ xcodebuild archive \
   CODE_SIGN_ENTITLEMENTS="" \
   ENABLE_HARDENED_RUNTIME=YES
 
-cat > "$BUILD/ExportOptions-developer-id.plist" <<'PLIST'
+cat > "$BUILD/ExportOptions-developer-id.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -55,7 +56,7 @@ cat > "$BUILD/ExportOptions-developer-id.plist" <<'PLIST'
     <key>method</key>
     <string>developer-id</string>
     <key>teamID</key>
-    <string>MFN25KNUGJ</string>
+    <string>$DEVELOPMENT_TEAM</string>
     <key>signingStyle</key>
     <string>automatic</string>
 </dict>
@@ -84,7 +85,7 @@ hdiutil create -volname "CoreAI Zoo" -srcfolder "$APP" -ov -format UDZO "$DMG" >
 # Sign the dmg container too: spctl -t install rejects an unsigned dmg ("no usable signature")
 # even when the app inside is notarized and the ticket is stapled.
 echo "==> Signing the dmg"
-codesign --force --sign "Developer ID Application: Daisuke Majima (MFN25KNUGJ)" --timestamp "$DMG"
+codesign --force --sign "${SIGN_IDENTITY:-Developer ID Application}" --timestamp "$DMG"
 echo "==> Notarizing (waits for Apple)"
 xcrun notarytool submit "$DMG" --key "$ASC_KEY_P8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait
 xcrun stapler staple "$DMG"
